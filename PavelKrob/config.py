@@ -46,3 +46,4 @@ player_speed = 8
 player_x = 200
 player_y = 200
 
+DAMAGE = 25

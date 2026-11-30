@@ -8,20 +8,26 @@ from config import *
 from menu import draw_menu
 from settings import draw_settings
 from character_select import draw_character_select
-from game import draw_play
 from player import Player
+from enemies import Enemy
 
 # Inicializace pygame
 
 pygame.init()
 
+SPAWN_ENEMY = pygame.USEREVENT + 1
+pygame.time.set_timer(SPAWN_ENEMY, 5000)
+
+enemies = []
+enemies.append(Enemy())
+
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
 # Nastaveni herniho okna
-BACKGROUND = pygame.image.load("Maturitni_projekty_IT4_2026-2027\PavelKrob\obrazky\OIP.png").convert()
+BACKGROUND = pygame.image.load("D:\ProgramovaniKrob\Maturitni_uloha_Krob_Pavel\PavelKrob\obrazky\OIP.png").convert()
 
 BACKGROUND = pygame.transform.scale(BACKGROUND, (WIDTH, HEIGHT))
 
-lvl = pygame.image.load("Maturitni_projekty_IT4_2026-2027\PavelKrob\obrazky\dungeon.png").convert()
+lvl = pygame.image.load("D:\ProgramovaniKrob\Maturitni_uloha_Krob_Pavel\PavelKrob\obrazky\dungeon.png").convert()
 lvl = pygame.transform.scale(lvl, (WIDTH, HEIGHT))
 
 pygame.display.set_caption("Endless Cinderia")
@@ -36,7 +42,10 @@ game_state = "menu"
 
 # Ulozeni vybrane postavy
 
+
 selected_class = None
+
+score = 0
 
 # Hlavni herni smycka
 
@@ -47,6 +56,9 @@ while running:
     clock.tick(60)
     # Vyplneni pozadi
 
+
+    
+
     keyState = pygame.key.get_pressed()
 
     if game_state != "play" :
@@ -55,10 +67,14 @@ while running:
         screen.blit(lvl, (0,0))
 
 
+
     # Zpracovani vstupu od uzivatele
 
     for event in pygame.event.get():
 
+        if event.type == SPAWN_ENEMY:
+            if game_state == "play":
+                enemies.append(Enemy())
         # Zavreni okna
 
         if event.type == pygame.QUIT:
@@ -66,9 +82,10 @@ while running:
 
         # Kliknuti mysi
 
-        if event.type == pygame.MOUSEBUTTONDOWN:
-
+        if event.type == pygame.MOUSEBUTTONDOWN :
             # Obsluha hlavniho menu
+            if game_state == "play":
+                player.attack()
 
             if game_state == "menu":
 
@@ -107,14 +124,13 @@ while running:
                 elif back_button.collidepoint(event.pos):
 
                     game_state = "menu"
-        elif game_state == "play":
-            if keyState[pygame.K_ESCAPE]:
-                print("escape")
-                game_state = "menu"
+    
+
 
     # Vykresleni hlavniho menu
 
     if game_state == "menu":
+        enemies = []
 
         draw_menu(
             screen,
@@ -146,11 +162,28 @@ while running:
             back_button
         )
     elif game_state == "play":
-        screen.blit(player.image, player.pos)
-        draw_play(
-            selected_class,
-            player.update()
-        )
+        if keyState[pygame.K_ESCAPE]:
+            print("escape")
+            game_state = "menu"
+        screen.blit(player.image, player.rect)
+        player.update(selected_class,screen)
+        for enemy in enemies:
+            enemy.update(player)
+            enemy.draw(screen)
+            if player.attacking and player.attack_rect is not None:
+                if enemy.rect.colliderect(player.attack_rect) and not enemy.hit:
+                    enemy.take_damage(DAMAGE)
+                    enemy.hit = True
+
+                    if not enemy.alive:
+                        score += 100
+            if enemy.rect.colliderect(player.rect):
+                game_state = "menu"
+                print (score)
+        if not player.attacking:
+            for enemy in enemies:
+                enemy.hit = False
+        enemies = [enemy for enemy in enemies if enemy.alive]
     # Obnoveni obrazovky
 
     pygame.display.flip()
