@@ -3,17 +3,30 @@
 import pygame
 import sys
 
+
 from config import *
 
+from db import save_score
+from auth import draw_auth, handle_auth_event
 from menu import draw_menu
 from settings import draw_settings
 from character_select import draw_character_select
 from player import Player
 from enemies import Enemy
+from deathscreen import draw_death_screen
 
 # Inicializace pygame
 
+mode = "login"
+active = "user"
+username = ""
+password = ""
+msg = ""
+current_user_id = None
+last_boxes = None
+
 pygame.init()
+high_score = 0
 
 SPAWN_ENEMY = pygame.USEREVENT + 1
 pygame.time.set_timer(SPAWN_ENEMY, 5000)
@@ -23,11 +36,11 @@ enemies.append(Enemy())
 
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
 # Nastaveni herniho okna
-BACKGROUND = pygame.image.load("D:\ProgramovaniKrob\Maturitni_uloha_Krob_Pavel\PavelKrob\obrazky\OIP.png").convert()
+BACKGROUND = pygame.image.load("Maturitni_uloha_Krob_Pavel\PavelKrob\obrazky\OIP.png").convert()
 
 BACKGROUND = pygame.transform.scale(BACKGROUND, (WIDTH, HEIGHT))
 
-lvl = pygame.image.load("D:\ProgramovaniKrob\Maturitni_uloha_Krob_Pavel\PavelKrob\obrazky\dungeon.png").convert()
+lvl = pygame.image.load("Maturitni_uloha_Krob_Pavel\PavelKrob\obrazky\dungeon.png").convert()
 lvl = pygame.transform.scale(lvl, (WIDTH, HEIGHT))
 
 pygame.display.set_caption("Endless Cinderia")
@@ -38,7 +51,7 @@ font = pygame.font.SysFont(None, 50)
 
 # Aktualne zobrazena obrazovka
 
-game_state = "menu"
+game_state = "auth"
 
 # Ulozeni vybrane postavy
 
@@ -57,7 +70,8 @@ while running:
     # Vyplneni pozadi
 
 
-    
+    if score > high_score:
+        high_score = score
 
     keyState = pygame.key.get_pressed()
 
@@ -80,8 +94,15 @@ while running:
         if event.type == pygame.QUIT:
             running = False
 
+        elif game_state == "auth" and last_boxes is not None:
+                mode, active, username, password, msg, uid = handle_auth_event(
+                    event, mode, active, username, password, last_boxes
+                )
+                if uid is not None:
+                    current_user_id = uid
+                    game_state = "menu"
         # Kliknuti mysi
-
+        
         if event.type == pygame.MOUSEBUTTONDOWN :
             # Obsluha hlavniho menu
             if game_state == "play":
@@ -91,16 +112,23 @@ while running:
 
                 if play_button.collidepoint(event.pos):
                     game_state = "character_select"
+                    score = 0
 
                 elif settings_button.collidepoint(event.pos):
                     game_state = "settings"
 
                 elif exit_button.collidepoint(event.pos):
                     running = False
+            
 
             # Obsluha settings
 
             elif game_state == "settings":
+
+                if back_button.collidepoint(event.pos):
+                    game_state = "menu"
+
+            elif game_state == "death":
 
                 if back_button.collidepoint(event.pos):
                     game_state = "menu"
@@ -161,6 +189,28 @@ while running:
             assassin_button,
             back_button
         )
+
+    elif game_state == "death":
+        
+        draw_death_screen(
+            screen,
+            font,
+            back_button,
+            score,
+            high_score
+        )
+
+    elif game_state == "auth":
+        last_boxes = draw_auth(
+            screen,
+            WIDTH,
+            mode,
+            active,
+            username,
+            password,
+            msg,
+        )
+
     elif game_state == "play":
         if keyState[pygame.K_ESCAPE]:
             print("escape")
@@ -178,8 +228,10 @@ while running:
                     if not enemy.alive:
                         score += 100
             if enemy.rect.colliderect(player.rect):
-                game_state = "menu"
-                print (score)
+                if score > 0 and current_user_id is not None:
+                    save_score(current_user_id, score, selected_class)
+                game_state = "death"
+                print(score)
         if not player.attacking:
             for enemy in enemies:
                 enemy.hit = False
