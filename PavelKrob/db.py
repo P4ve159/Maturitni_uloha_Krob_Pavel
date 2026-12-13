@@ -203,3 +203,27 @@ def login_user(username: str, password: str):
             cursor.close()
         if conn is not None and conn.is_connected():
             conn.close()
+
+def get_user_stats(user_id):
+    conn = None
+    cursor = None
+    try:
+        conn = get_connection()
+        cursor = conn.cursor()
+        sql = """
+            SELECT character_class, MAX(points) AS best_points
+            FROM scoreses
+            WHERE user_id = %s
+            GROUP BY character_class
+            ORDER BY best_points DESC
+        """
+        cursor.execute(sql, (user_id,))
+        return cursor.fetchall()
+    except Error as e:
+        print(f"Chyba při načítání statů: {e}")
+        return []
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if conn is not None and conn.is_connected():
+            conn.close()

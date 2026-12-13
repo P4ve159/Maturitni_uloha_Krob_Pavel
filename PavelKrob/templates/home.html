@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="stranka.css">
+    <title>Moje hra</title>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-left">
+            <a href="home.html">Home</a>
+            <a href="info.html">Info</a>
+            <a href="highscore.html">Highscore</a>
+            <a href="about.html">About</a>
+        </div>
+        <div class="nav-right">
+            {% if username %}
+                <span>{{ username }}</span>
+                <a href="logout">Logout</a>
+            {% else %}
+                <a href="login.html">Login</a>
+                <a href="register.html">Register</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <main>
+        <h1>Home</h1>
+        {% if username %}
+            <h2>Tvoje staty ({{ username }})</h2>
+            {% if stats %}
+                <ul>
+                    {% for char_class, points in stats %}
+                        <li><strong>{{ char_class }}:</strong> {{ points }} bodů</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>Zatím nemáš uložené žádné skóre.</p>
+            {% endif %}
+        {% else %}
+            <p>login to see your stats</p>
+        {% endif %}
+    </main>
+</body>
+</html>

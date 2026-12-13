@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/stranka.css">
+    <title>Highscore - Moje hra</title>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-left">
+            <a href="/home.html">Home</a>
+            <a href="/info.html">Info</a>
+            <a href="/highscore.html">Highscore</a>
+            <a href="/about.html">About</a>
+        </div>
+        <div class="nav-right">
+            {% if username %}
+                <span>{{ username }}</span>
+                <a href="/logout">Logout</a>
+            {% else %}
+                <a href="/login.html">Login</a>
+                <a href="/register.html">Register</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <main>
+        <h1>Highscore</h1>
+        {% if scores %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Hráč</th>
+                        <th>Classa</th>
+                        <th>Body</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for player_name, char_class, points in scores %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ player_name }}</td>
+                            <td>{{ char_class }}</td>
+                            <td>{{ points }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>Zatím nejsou uložena žádná skóre.</p>
+        {% endif %}
+    </main>
+</body>
+</html>
